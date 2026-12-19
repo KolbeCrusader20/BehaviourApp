@@ -1,0 +1,1936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Thumb Bucks</title>
+
+    <!-- Apple iOS Standalone Web App Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Thumb Bucks">
+    <meta name="theme-color" content="#F2F2F7">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        :root {
+            --ios-bg: #F2F2F7;
+            --ios-card: #FFFFFF;
+            --ios-blue: #007AFF;
+            --ios-green: #34C759;
+            --ios-red: #FF3B30;
+            --ios-gold: #FF9500;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--ios-bg);
+            color: #1C1C1E;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: calc(88px + env(safe-area-inset-bottom));
+        }
+
+        /* iOS Frosted Glass Navigation */
+        .ios-glass {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+
+        /* Bottom Sheet & Modal Transitions */
+        .modal-wrapper {
+            transition: visibility 0.28s ease;
+        }
+        .modal-backdrop {
+            transition: opacity 0.25s ease;
+        }
+        .modal-sheet {
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .modal-dialog {
+            transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+        }
+
+        .modal-hidden {
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .modal-hidden .modal-backdrop {
+            opacity: 0;
+        }
+        .modal-hidden .modal-sheet {
+            transform: translateY(100%);
+        }
+        .modal-hidden .modal-dialog {
+            transform: scale(0.92);
+            opacity: 0;
+        }
+
+        /* Tactile Haptic-Style Scale */
+        .tap-scale:active {
+            transform: scale(0.96);
+        }
+
+        /* Pop Animation for Point Updates */
+        @keyframes popScale {
+            0% { transform: scale(1); }
+            45% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: popScale 0.32s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* Hide Scrollbars cleanly */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        #toast-container {
+            top: calc(14px + env(safe-area-inset-top));
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-blue-200">
+
+    <!-- Floating Toast Notifications -->
+    <div id="toast-container" class="fixed left-4 right-4 z-[70] flex flex-col items-center pointer-events-none space-y-2"></div>
+
+    <!-- Top Header Bar -->
+    <header class="sticky top-0 z-30 ios-glass border-b border-gray-200/80 px-4 py-3">
+        <div class="max-w-md mx-auto flex items-center justify-between">
+            <div class="flex items-center space-x-2.5">
+                <div class="w-9 h-9 rounded-2xl bg-gradient-to-tr from-amber-500 to-yellow-400 flex items-center justify-center text-white shadow-sm">
+                    <i class="fa-solid fa-thumbs-up text-base"></i>
+                </div>
+                <div>
+                    <h1 id="header-app-title" class="text-lg font-black tracking-tight text-gray-900 leading-none">Thumb Bucks</h1>
+                    <span class="text-[11px] font-semibold text-gray-400">Family Rewards</span>
+                </div>
+            </div>
+
+            <!-- Currency & Exchange Pill -->
+            <button type="button" onclick="switchTab('settings')" class="bg-amber-50 hover:bg-amber-100 active:scale-95 transition border border-amber-200/80 rounded-full px-3 py-1.5 flex items-center space-x-1.5 shadow-sm">
+                <span class="text-sm">🪙</span>
+                <span id="header-rate-pill" class="text-xs font-extrabold text-amber-800">10 pts = 1 Buck</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main App Container -->
+    <main class="max-w-md mx-auto px-4 pt-4">
+
+        <!-- =============================================================== -->
+        <!-- TAB 1: KIDS DASHBOARD                                           -->
+        <!-- =============================================================== -->
+        <section id="tab-kids" class="space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-lg font-extrabold text-gray-900">Kids</h2>
+                <button type="button" onclick="requestResetAllToZero()" class="tap-scale text-xs font-bold text-red-500 bg-red-50 hover:bg-red-100 border border-red-200/60 px-3 py-1.5 rounded-full flex items-center space-x-1.5 transition">
+                    <i class="fa-solid fa-0 text-[10px]"></i>
+                    <span>Reset All</span>
+                </button>
+            </div>
+            <div id="kids-list" class="space-y-4">
+                <!-- Child cards injected via JavaScript -->
+            </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- TAB 2: REWARDS STORE                                            -->
+        <!-- =============================================================== -->
+        <section id="tab-rewards" class="hidden space-y-4">
+            <!-- Quick Balance Summary Strip -->
+            <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-100">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Available Balances</span>
+                    <span id="store-currency-badge" class="text-[11px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">Thumb Bucks</span>
+                </div>
+                <div id="store-balances-strip" class="flex space-x-2 overflow-x-auto no-scrollbar">
+                    <!-- Child coin balances injected via JS -->
+                </div>
+            </div>
+
+            <!-- Store Header -->
+            <div class="flex items-center justify-between pt-1">
+                <h2 class="text-lg font-extrabold text-gray-900">Rewards Store</h2>
+                <button type="button" onclick="openAddRewardModal()" class="tap-scale bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-3.5 py-2 rounded-full shadow-sm flex items-center space-x-1.5 transition">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Add Reward</span>
+                </button>
+            </div>
+
+            <!-- Rewards List -->
+            <div id="rewards-list" class="space-y-3">
+                <!-- Reward cards injected via JS -->
+            </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- TAB 3: CHRONOLOGICAL HISTORY LOG                                -->
+        <!-- =============================================================== -->
+        <section id="tab-history" class="hidden space-y-4 pb-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-lg font-extrabold text-gray-900">Activity History</h2>
+                    <p class="text-xs text-gray-400">Recent points earned, deductions & redemptions</p>
+                </div>
+                <button type="button" onclick="requestClearAllHistory()" class="tap-scale text-xs font-bold text-red-500 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-xl">
+                    Clear Log
+                </button>
+            </div>
+
+            <!-- Child Filter Chips -->
+            <div id="history-filter-strip" class="flex space-x-2 overflow-x-auto no-scrollbar pb-1">
+                <!-- Filter pills injected via JS -->
+            </div>
+
+            <!-- Chronological List -->
+            <div id="global-history-list" class="bg-white rounded-3xl p-4 shadow-sm border border-gray-100 divide-y divide-gray-100">
+                <!-- History entries injected via JS -->
+            </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- TAB 4: SETTINGS & CUSTOMIZATION                                 -->
+        <!-- =============================================================== -->
+        <section id="tab-settings" class="hidden space-y-5 pb-6">
+
+            <!-- 1. Manage Children -->
+            <div class="bg-white rounded-3xl p-4 shadow-sm border border-gray-100 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-extrabold text-gray-900 flex items-center space-x-2">
+                        <i class="fa-solid fa-children text-blue-500"></i>
+                        <span>Children</span>
+                    </h2>
+                    <button type="button" onclick="openAddChildModal()" class="tap-scale bg-blue-50 text-blue-600 text-xs font-bold px-3 py-1.5 rounded-xl">
+                        + Add Child
+                    </button>
+                </div>
+                <div id="settings-children-list" class="divide-y divide-gray-100">
+                    <!-- Children rows injected via JS -->
+                </div>
+            </div>
+
+            <!-- 2. Currency & Exchange Rate -->
+            <div class="bg-white rounded-3xl p-4 shadow-sm border border-gray-100 space-y-4">
+                <h2 class="text-base font-extrabold text-gray-900 flex items-center space-x-2">
+                    <i class="fa-solid fa-coins text-amber-500"></i>
+                    <span>Currency & Exchange Rate</span>
+                </h2>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Currency Name</label>
+                    <input type="text" id="setting-currency-name" onchange="updateSettings()" placeholder="e.g., Thumb Bucks or Gold Coins" class="w-full bg-gray-100 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-gray-900 outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Points Needed for 1 <span class="currency-singular">Thumb Buck</span></label>
+                    <div class="flex items-center space-x-3">
+                        <input type="number" id="setting-exchange-rate" min="1" max="500" onchange="updateSettings()" class="w-24 bg-gray-100 rounded-xl px-3.5 py-2.5 text-sm font-extrabold text-center text-gray-900 outline-none focus:ring-2 focus:ring-blue-500">
+                        <span class="text-xs text-gray-500 leading-snug">Every <strong id="rate-helper-num">10</strong> points earned converts automatically into 1 spendable coin.</span>
+                    </div>
+                </div>
+
+                <div class="pt-2 border-t border-gray-100 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <span class="text-sm font-bold text-gray-800 block">Sound Effects</span>
+                            <span class="text-xs text-gray-400">Base64 WAV audio (media channel) + Web Audio fallback</span>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="setting-sound-toggle" onchange="updateSettings()" class="sr-only peer">
+                            <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-500"></div>
+                        </label>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" onclick="testSoundEffect('positive')" class="tap-scale py-2.5 rounded-xl bg-green-50 hover:bg-green-100 text-green-700 font-bold text-xs flex items-center justify-center space-x-1.5 transition">
+                            <i class="fa-solid fa-thumbs-up"></i>
+                            <span>Test Fanfare</span>
+                        </button>
+                        <button type="button" onclick="testSoundEffect('negative')" class="tap-scale py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-bold text-xs flex items-center justify-center space-x-1.5 transition">
+                            <i class="fa-solid fa-thumbs-down"></i>
+                            <span>Test Sad Boo</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Behavior Presets Manager -->
+            <div class="bg-white rounded-3xl p-4 shadow-sm border border-gray-100 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-extrabold text-gray-900 flex items-center space-x-2">
+                        <i class="fa-solid fa-bolt text-green-500"></i>
+                        <span>Behavior Presets</span>
+                    </h2>
+                    <button type="button" onclick="openAddPresetModal()" class="tap-scale bg-green-50 text-green-700 text-xs font-bold px-3 py-1.5 rounded-xl">
+                        + Add Preset
+                    </button>
+                </div>
+                <div id="settings-presets-list" class="divide-y divide-gray-100">
+                    <!-- Presets rows injected via JS -->
+                </div>
+            </div>
+
+            <!-- 4. Rewards Manager -->
+            <div class="bg-white rounded-3xl p-4 shadow-sm border border-gray-100 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-extrabold text-gray-900 flex items-center space-x-2">
+                        <i class="fa-solid fa-gift text-amber-500"></i>
+                        <span>Store Rewards</span>
+                    </h2>
+                    <button type="button" onclick="openAddRewardModal()" class="tap-scale bg-amber-50 text-amber-700 text-xs font-bold px-3 py-1.5 rounded-xl">
+                        + Add Reward
+                    </button>
+                </div>
+                <div id="settings-rewards-list" class="divide-y divide-gray-100">
+                    <!-- Rewards rows injected via JS -->
+                </div>
+            </div>
+
+            <!-- 5. Backup, Restore & Danger Zone -->
+            <div class="bg-white rounded-3xl p-4 shadow-sm border border-gray-100 space-y-3">
+                <h2 class="text-base font-extrabold text-gray-900 flex items-center space-x-2">
+                    <i class="fa-solid fa-shield-halved text-gray-500"></i>
+                    <span>Backup & Data</span>
+                </h2>
+                <p class="text-xs text-gray-500">Copy your family data as JSON to share or back up, or paste a backup below to restore.</p>
+
+                <textarea id="backup-json-box" rows="3" placeholder="Tap 'Generate & Copy' to export data, or paste backup JSON here to restore..." class="w-full bg-gray-100 rounded-xl p-3 text-xs font-mono text-gray-700 outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" onclick="exportBackupJSON()" class="tap-scale bg-gray-900 text-white font-bold text-xs py-3 px-3 rounded-xl flex items-center justify-center space-x-1.5">
+                        <i class="fa-solid fa-copy"></i>
+                        <span>Generate & Copy</span>
+                    </button>
+                    <button type="button" onclick="importBackupJSON()" class="tap-scale bg-blue-500 text-white font-bold text-xs py-3 px-3 rounded-xl flex items-center justify-center space-x-1.5">
+                        <i class="fa-solid fa-file-import"></i>
+                        <span>Restore JSON</span>
+                    </button>
+                </div>
+
+                <div class="pt-3 border-t border-gray-100 space-y-2.5">
+                    <button type="button" onclick="requestResetAllToZero()" class="tap-scale w-full py-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200/70 text-amber-700 font-bold text-xs flex items-center justify-center space-x-1.5">
+                        <i class="fa-solid fa-0"></i>
+                        <span>Reset All to 0</span>
+                    </button>
+                    <button type="button" onclick="requestResetAllData()" class="tap-scale w-full py-3 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 font-bold text-xs flex items-center justify-center space-x-1.5">
+                        <i class="fa-solid fa-rotate-left"></i>
+                        <span>Reset All App Data to Defaults</span>
+                    </button>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Bottom iOS Tab Bar (4 Tabs: Kids, Rewards, History, Settings) -->
+    <nav class="fixed bottom-0 left-0 right-0 z-30 ios-glass border-t border-gray-200/80 pb-[env(safe-area-inset-bottom)]">
+        <div class="max-w-md mx-auto grid grid-cols-4 h-16">
+            <button type="button" onclick="switchTab('kids')" id="nav-kids" class="flex flex-col items-center justify-center w-full h-full text-blue-500 transition">
+                <i class="fa-solid fa-children text-lg mb-1"></i>
+                <span class="text-[11px] font-bold">Kids</span>
+            </button>
+            <button type="button" onclick="switchTab('rewards')" id="nav-rewards" class="flex flex-col items-center justify-center w-full h-full text-gray-400 hover:text-gray-600 transition">
+                <i class="fa-solid fa-gift text-lg mb-1"></i>
+                <span class="text-[11px] font-bold">Rewards</span>
+            </button>
+            <button type="button" onclick="switchTab('history')" id="nav-history" class="flex flex-col items-center justify-center w-full h-full text-gray-400 hover:text-gray-600 transition">
+                <i class="fa-solid fa-clock-rotate-left text-lg mb-1"></i>
+                <span class="text-[11px] font-bold">History</span>
+            </button>
+            <button type="button" onclick="switchTab('settings')" id="nav-settings" class="flex flex-col items-center justify-center w-full h-full text-gray-400 hover:text-gray-600 transition">
+                <i class="fa-solid fa-sliders text-lg mb-1"></i>
+                <span class="text-[11px] font-bold">Settings</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ===================================================================== -->
+    <!-- CUSTOM HTML MODALS & BOTTOM SHEETS (ZERO NATIVE DIALOGS)              -->
+    <!-- ===================================================================== -->
+
+    <!-- 1. CUSTOM CONFIRMATION MODAL (#confirmModal) -->
+    <div id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle" class="modal-wrapper fixed inset-0 z-[60] modal-hidden flex items-center justify-center p-5">
+        <div onclick="closeConfirmModal()" class="modal-backdrop fixed inset-0 bg-black/45 backdrop-blur-sm"></div>
+        <div class="modal-dialog relative bg-white rounded-3xl max-w-xs w-full p-6 text-center shadow-2xl border border-gray-100">
+            <div id="confirmModalIcon" class="w-12 h-12 rounded-2xl bg-red-50 text-red-500 flex items-center justify-center text-xl mx-auto mb-3">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 id="confirmModalTitle" class="text-base font-extrabold text-gray-900 mb-1.5">Are you sure?</h3>
+            <p id="confirmModalMessage" class="text-xs text-gray-500 leading-relaxed mb-5">This action cannot be undone.</p>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="closeConfirmModal()" class="tap-scale py-3 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs">
+                    Cancel
+                </button>
+                <button type="button" id="confirmModalActionBtn" class="tap-scale py-3 rounded-2xl bg-red-500 hover:bg-red-600 text-white font-bold text-xs shadow-sm">
+                    Confirm
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. THUMBS UP / THUMBS DOWN ACTION SHEET -->
+    <div id="actionModal" role="dialog" aria-modal="true" class="modal-wrapper fixed inset-0 z-50 modal-hidden">
+        <div onclick="closeModal('actionModal')" class="modal-backdrop fixed inset-0 bg-black/45 backdrop-blur-sm"></div>
+        <div class="modal-sheet fixed bottom-0 left-0 right-0 bg-white rounded-t-3xl max-w-md mx-auto p-5 pb-8 shadow-2xl max-h-[88vh] overflow-y-auto">
+            <div class="w-10 h-1.5 bg-gray-300 rounded-full mx-auto mb-4"></div>
+
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center space-x-3">
+                    <span id="action-child-avatar" class="text-3xl bg-gray-50 w-12 h-12 rounded-2xl flex items-center justify-center">🦄</span>
+                    <div>
+                        <h3 id="action-modal-title" class="text-lg font-extrabold text-green-600">Thumbs Up!</h3>
+                        <p id="action-child-subtitle" class="text-xs font-semibold text-gray-500">For Lucy</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('actionModal')" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Preset Behavior Buttons -->
+            <div id="action-presets-grid" class="space-y-2 mb-5">
+                <!-- Populated dynamically -->
+            </div>
+
+            <!-- Custom Point Input -->
+            <div class="border-t border-gray-100 pt-4">
+                <label class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">Custom Points & Note</label>
+                <div class="flex space-x-2">
+                    <input type="text" id="custom-action-note" placeholder="e.g., Shared toys nicely" class="flex-1 bg-gray-100 rounded-xl px-3.5 py-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-blue-500">
+                    <input type="number" id="custom-action-points" min="1" max="500" value="1" class="w-20 bg-gray-100 rounded-xl px-3 py-2.5 text-sm font-extrabold text-center outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <button type="button" id="custom-action-submit" onclick="submitCustomAction()" class="tap-scale w-full mt-3 py-3.5 rounded-2xl font-bold text-white text-sm shadow-sm bg-green-500">
+                    Apply Points
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. REDEEM REWARD CHILD PICKER MODAL -->
+    <div id="redeemModal" role="dialog" aria-modal="true" class="modal-wrapper fixed inset-0 z-50 modal-hidden">
+        <div onclick="closeModal('redeemModal')" class="modal-backdrop fixed inset-0 bg-black/45 backdrop-blur-sm"></div>
+        <div class="modal-sheet fixed bottom-0 left-0 right-0 bg-white rounded-t-3xl max-w-md mx-auto p-5 pb-8 shadow-2xl">
+            <div class="w-10 h-1.5 bg-gray-300 rounded-full mx-auto mb-4"></div>
+
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center space-x-3">
+                    <span id="redeem-reward-icon" class="text-3xl bg-amber-50 w-12 h-12 rounded-2xl flex items-center justify-center">🎬</span>
+                    <div>
+                        <h3 id="redeem-reward-title" class="text-base font-extrabold text-gray-900">Pick Dinner / Movie Night</h3>
+                        <p id="redeem-reward-cost" class="text-xs font-bold text-amber-600">Costs 10 Thumb Bucks</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('redeemModal')" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2.5">Who is redeeming this reward?</p>
+            <div id="redeem-children-list" class="space-y-2.5">
+                <!-- Child selection buttons injected dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. ADD / EDIT CHILD MODAL -->
+    <div id="childModal" role="dialog" aria-modal="true" class="modal-wrapper fixed inset-0 z-50 modal-hidden">
+        <div onclick="closeModal('childModal')" class="modal-backdrop fixed inset-0 bg-black/45 backdrop-blur-sm"></div>
+        <div class="modal-sheet fixed bottom-0 left-0 right-0 bg-white rounded-t-3xl max-w-md mx-auto p-5 pb-8 shadow-2xl">
+            <div class="w-10 h-1.5 bg-gray-300 rounded-full mx-auto mb-4"></div>
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="child-modal-title" class="text-lg font-extrabold text-gray-900">Add Child</h3>
+                <button type="button" onclick="closeModal('childModal')" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <input type="hidden" id="edit-child-id">
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Child's Name</label>
+                    <input type="text" id="child-name-input" placeholder="e.g., Lucy" class="w-full bg-gray-100 rounded-xl px-4 py-3 text-base font-bold outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase mb-2">Choose Avatar</label>
+                    <div id="avatar-picker-grid" class="grid grid-cols-6 gap-2 text-2xl">
+                        <!-- Emojis injected via JS -->
+                    </div>
+                </div>
+
+                <button type="button" onclick="saveChild()" class="tap-scale w-full py-3.5 rounded-2xl bg-blue-500 hover:bg-blue-600 text-white font-bold text-sm shadow-sm">
+                    Save Child
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. ADD BEHAVIOR PRESET MODAL -->
+    <div id="presetModal" role="dialog" aria-modal="true" class="modal-wrapper fixed inset-0 z-50 modal-hidden">
+        <div onclick="closeModal('presetModal')" class="modal-backdrop fixed inset-0 bg-black/45 backdrop-blur-sm"></div>
+        <div class="modal-sheet fixed bottom-0 left-0 right-0 bg-white rounded-t-3xl max-w-md mx-auto p-5 pb-8 shadow-2xl">
+            <div class="w-10 h-1.5 bg-gray-300 rounded-full mx-auto mb-4"></div>
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-extrabold text-gray-900">New Behavior Preset</h3>
+                <button type="button" onclick="closeModal('presetModal')" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div class="grid grid-cols-2 gap-2 p-1 bg-gray-100 rounded-xl">
+                    <button type="button" id="preset-type-pos" onclick="setPresetModalType('positive')" class="py-2 rounded-lg text-xs font-bold bg-white text-green-600 shadow-sm">
+                        👍 Thumbs Up (+)
+                    </button>
+                    <button type="button" id="preset-type-neg" onclick="setPresetModalType('negative')" class="py-2 rounded-lg text-xs font-bold text-gray-500">
+                        👎 Thumbs Down (-)
+                    </button>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Behavior Title</label>
+                    <input type="text" id="preset-label-input" placeholder="e.g., Brushed teeth without asking" class="w-full bg-gray-100 rounded-xl px-4 py-3 text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Points Value</label>
+                    <input type="number" id="preset-points-input" min="1" max="100" value="2" class="w-full bg-gray-100 rounded-xl px-4 py-3 text-base font-extrabold outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <button type="button" onclick="savePreset()" class="tap-scale w-full py-3.5 rounded-2xl bg-blue-500 text-white font-bold text-sm shadow-sm">
+                    Add Preset
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. ADD REWARD MODAL -->
+    <div id="rewardModal" role="dialog" aria-modal="true" class="modal-wrapper fixed inset-0 z-50 modal-hidden">
+        <div onclick="closeModal('rewardModal')" class="modal-backdrop fixed inset-0 bg-black/45 backdrop-blur-sm"></div>
+        <div class="modal-sheet fixed bottom-0 left-0 right-0 bg-white rounded-t-3xl max-w-md mx-auto p-5 pb-8 shadow-2xl">
+            <div class="w-10 h-1.5 bg-gray-300 rounded-full mx-auto mb-4"></div>
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-extrabold text-gray-900">New Store Reward</h3>
+                <button type="button" onclick="closeModal('rewardModal')" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Reward Name</label>
+                    <input type="text" id="reward-title-input" placeholder="e.g., Trip to the park" class="w-full bg-gray-100 rounded-xl px-4 py-3 text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Emoji Icon</label>
+                        <input type="text" id="reward-icon-input" value="🎁" maxlength="2" class="w-full bg-gray-100 rounded-xl px-4 py-3 text-center text-xl outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Cost (<span class="currency-plural">Thumb Bucks</span>)</label>
+                        <input type="number" id="reward-cost-input" min="1" max="1000" value="5" class="w-full bg-gray-100 rounded-xl px-4 py-3 text-base font-extrabold text-center outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <button type="button" onclick="saveReward()" class="tap-scale w-full py-3.5 rounded-2xl bg-amber-500 text-white font-bold text-sm shadow-sm">
+                    Add Reward
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- APPLICATION LOGIC (SANDBOX-SAFE, ZERO NATIVE DIALOGS)                 -->
+    <!-- ===================================================================== -->
+    <script>
+        (function () {
+            'use strict';
+
+            const STORAGE_KEY = 'thumbBucksFamily_v4';
+            const STEVE_AVATAR_KEY = 'steve';
+            const STEVE_SVG = `<svg viewBox="0 0 8 8" class="w-[1.15em] h-[1.15em] inline-block rounded-sm shadow-sm align-middle" shape-rendering="crispEdges" aria-label="Minecraft Steve"><rect width="8" height="8" fill="#B88764"/><rect x="0" y="0" width="8" height="2" fill="#4A2F1D"/><rect x="0" y="2" width="1" height="1" fill="#4A2F1D"/><rect x="7" y="2" width="1" height="1" fill="#4A2F1D"/><rect x="1" y="4" width="1" height="1" fill="#FFFFFF"/><rect x="2" y="4" width="1" height="1" fill="#4945A4"/><rect x="5" y="4" width="1" height="1" fill="#4945A4"/><rect x="6" y="4" width="1" height="1" fill="#FFFFFF"/><rect x="3" y="5" width="2" height="1" fill="#8C5E41"/><rect x="2" y="6" width="1" height="1" fill="#6E4229"/><rect x="3" y="6" width="2" height="1" fill="#4A2F1D"/><rect x="5" y="6" width="1" height="1" fill="#6E4229"/><rect x="2" y="7" width="4" height="1" fill="#4A2F1D"/></svg>`;
+            const WARRIOR_CAT_AVATAR_KEY = 'warrior_cat';
+            const WARRIOR_CAT_SVG = `<svg viewBox="0 0 32 32" class="w-[1.25em] h-[1.25em] inline-block align-middle drop-shadow-sm" aria-label="Warrior Cat Logo"><circle cx="16" cy="16" r="14.5" fill="#1E293B" stroke="#F59E0B" stroke-width="2"/><path d="M9.5 14 L8.5 7.5 L13.5 11.2 L16 10.6 L18.5 11.2 L23.5 7.5 L22.5 10.8 L21.2 11.4 L22.2 12.6 L22.5 14 C23.5 16 23.2 19 21.8 21.2 C20.4 23.2 18.4 24.4 16 24.4 C13.6 24.4 11.6 23.2 10.2 21.2 C8.8 19 8.5 16 9.5 14 Z" fill="#F8FAFC"/><path d="M10.4 16.5 L14.5 17.6 L13.6 19.2 L10.8 18.2 Z" fill="#22C55E"/><path d="M21.6 16.5 L17.5 17.6 L18.4 19.2 L21.2 18.2 Z" fill="#22C55E"/><circle cx="12.6" cy="17.8" r="0.8" fill="#0F172A"/><circle cx="19.4" cy="17.8" r="0.8" fill="#0F172A"/><path d="M14.8 20.6 L17.2 20.6 L16 22 Z" fill="#1E293B"/><path d="M12.2 21.8 L15.2 22.8 M19.8 21.8 L16.8 22.8" stroke="#1E293B" stroke-width="1.2" stroke-linecap="round"/></svg>`;
+            const AVATAR_OPTIONS = [WARRIOR_CAT_AVATAR_KEY, STEVE_AVATAR_KEY, '🦄', '⚽', '🦖', '🐱', '🚀', '🐻', '🦁', '🐼', '🦊', '🐸'];
+
+            function renderAvatar(avatar) {
+                if (avatar === STEVE_AVATAR_KEY) return STEVE_SVG;
+                if (avatar === WARRIOR_CAT_AVATAR_KEY) return WARRIOR_CAT_SVG;
+                return escapeHTML(avatar || '👤');
+            }
+
+            // In-memory storage fallback for restricted sandboxed iframes
+            const memoryStore = {};
+
+            // Default Family Configuration (Lucy, Iggy, Frankie)
+            const DEFAULT_DATA = {
+                settings: {
+                    currencyName: 'Thumb Bucks',
+                    exchangeRate: 10,
+                    soundEnabled: true
+                },
+                children: [
+                    {
+                        id: 'child_lucy',
+                        name: 'Lucy',
+                        avatar: WARRIOR_CAT_AVATAR_KEY,
+                        points: 14,
+                        history: [
+                            { id: 'h_init_1', type: 'earn', label: 'Tidied toys', points: 2, timestamp: Date.now() - 3600000 },
+                            { id: 'h_init_2', type: 'earn', label: 'Helped sibling', points: 5, timestamp: Date.now() - 18000000 },
+                            { id: 'h_init_3', type: 'earn', label: 'Great listening', points: 7, timestamp: Date.now() - 86400000 }
+                        ]
+                    },
+                    {
+                        id: 'child_iggy',
+                        name: 'Iggy',
+                        avatar: STEVE_AVATAR_KEY,
+                        points: 23,
+                        history: [
+                            { id: 'h_init_4', type: 'earn', label: 'Great listening', points: 3, timestamp: Date.now() - 7200000 },
+                            { id: 'h_init_5', type: 'earn', label: 'Tidied toys', points: 20, timestamp: Date.now() - 90000000 }
+                        ]
+                    },
+                    {
+                        id: 'child_frankie',
+                        name: 'Frankie',
+                        avatar: '🦖',
+                        points: 8,
+                        history: [
+                            { id: 'h_init_6', type: 'earn', label: 'Helped sibling', points: 5, timestamp: Date.now() - 5400000 },
+                            { id: 'h_init_7', type: 'earn', label: 'Great listening', points: 3, timestamp: Date.now() - 42000000 }
+                        ]
+                    }
+                ],
+                presets: [
+                    { id: 'pre_1', type: 'positive', label: 'Tidied toys', points: 2 },
+                    { id: 'pre_2', type: 'positive', label: 'Great listening', points: 3 },
+                    { id: 'pre_3', type: 'positive', label: 'Helped sibling', points: 5 },
+                    { id: 'pre_4', type: 'negative', label: 'Not listening', points: -2 },
+                    { id: 'pre_5', type: 'negative', label: 'Arguing', points: -3 },
+                    { id: 'pre_6', type: 'negative', label: 'Mess left out', points: -1 }
+                ],
+                rewards: [
+                    { id: 'rew_1', title: 'Pick Dinner / Movie Night', cost: 10, icon: '🎬' },
+                    { id: 'rew_2', title: 'Extra Screen Time', cost: 5, icon: '📱' },
+                    { id: 'rew_3', title: 'Special Dessert Treat', cost: 4, icon: '🍨' },
+                    { id: 'rew_4', title: 'Small Toy / Book', cost: 20, icon: '📚' }
+                ]
+            };
+
+            // Safe Storage Wrapper
+            function safeGetItem(key) {
+                try {
+                    return window.localStorage.getItem(key);
+                } catch (e) {
+                    return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : null;
+                }
+            }
+
+            function safeSetItem(key, value) {
+                memoryStore[key] = value;
+                try {
+                    window.localStorage.setItem(key, value);
+                } catch (e) {
+                    // Fallback already stored in memoryStore
+                }
+            }
+
+            function cloneDefaultData() {
+                return JSON.parse(JSON.stringify(DEFAULT_DATA));
+            }
+
+            function loadAppState() {
+                try {
+                    const raw = safeGetItem(STORAGE_KEY);
+                    if (!raw) return cloneDefaultData();
+                    const parsed = JSON.parse(raw);
+                    // Update default icons to Steve (Iggy) and Warrior Cat (Lucy) if unchanged
+                    parsed.children.forEach(c => {
+                        if (c.id === 'child_iggy' && c.avatar === '⚽') {
+                            c.avatar = STEVE_AVATAR_KEY;
+                        }
+                        if (c.id === 'child_lucy' && c.avatar === '🦄') {
+                            c.avatar = WARRIOR_CAT_AVATAR_KEY;
+                        }
+                    });
+                    return {
+                        settings: { ...DEFAULT_DATA.settings, ...(parsed.settings || {}) },
+                        children: parsed.children,
+                        presets: Array.isArray(parsed.presets) ? parsed.presets : DEFAULT_DATA.presets,
+                        rewards: Array.isArray(parsed.rewards) ? parsed.rewards : DEFAULT_DATA.rewards
+                    };
+                } catch (err) {
+                    return cloneDefaultData();
+                }
+            }
+
+            function saveAppState() {
+                try {
+                    safeSetItem(STORAGE_KEY, JSON.stringify(appState));
+                } catch (err) {
+                    showToast('Saved temporarily (storage restricted)', 'dark');
+                }
+            }
+
+            // Active State
+            let appState = loadAppState();
+            let activeActionChildId = null;
+            let activeActionMode = 'positive';
+            let activeRedeemRewardId = null;
+            let historyFilterChildId = 'all';
+            let selectedAvatarEmoji = '🦄';
+            let newPresetType = 'positive';
+            let pendingConfirmCallback = null;
+
+            // =================================================================
+            // AUDIO ENGINE: BASE64 WAV DATA URIs + WEB AUDIO API FALLBACK
+            // (NO Blob / URL.createObjectURL for maximum sandbox CSP safety)
+            // =================================================================
+            const SAMPLE_RATE = 16000;
+            const soundDataUris = { positive: null, negative: null, redeem: null };
+            const soundPlayers = { positive: null, negative: null, redeem: null };
+            let webAudioCtx = null;
+
+            function arrayBufferToBase64(buffer) {
+                const bytes = new Uint8Array(buffer);
+                const chunkSize = 0x8000;
+                const chunks = [];
+                for (let i = 0; i < bytes.length; i += chunkSize) {
+                    chunks.push(String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize)));
+                }
+                return btoa(chunks.join(''));
+            }
+
+            function createWavDataUri(samples, sampleRate) {
+                const numSamples = samples.length;
+                const buffer = new ArrayBuffer(44 + numSamples * 2);
+                const view = new DataView(buffer);
+
+                const writeString = (offset, str) => {
+                    for (let i = 0; i < str.length; i++) {
+                        view.setUint8(offset + i, str.charCodeAt(i));
+                    }
+                };
+
+                writeString(0, 'RIFF');
+                view.setUint32(4, 36 + numSamples * 2, true);
+                writeString(8, 'WAVE');
+                writeString(12, 'fmt ');
+                view.setUint32(16, 16, true);
+                view.setUint16(20, 1, true);
+                view.setUint16(22, 1, true);
+                view.setUint32(24, sampleRate, true);
+                view.setUint32(28, sampleRate * 2, true);
+                view.setUint16(32, 2, true);
+                view.setUint16(34, 16, true);
+                writeString(36, 'data');
+                view.setUint32(40, numSamples * 2, true);
+
+                let offset = 44;
+                for (let i = 0; i < numSamples; i++, offset += 2) {
+                    const s = Math.max(-1, Math.min(1, samples[i]));
+                    view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+                }
+
+                return 'data:audio/wav;base64,' + arrayBufferToBase64(buffer);
+            }
+
+            function buildFanfareSamples() {
+                const totalSamples = Math.floor(SAMPLE_RATE * 0.78);
+                const samples = new Float32Array(totalSamples);
+                const notes = [
+                    { freq: 523.25, start: 0.00, dur: 0.24, wave: 'triangle' }, // C5
+                    { freq: 659.25, start: 0.065, dur: 0.24, wave: 'triangle' }, // E5
+                    { freq: 783.99, start: 0.13, dur: 0.24, wave: 'triangle' }, // G5
+                    { freq: 1046.50, start: 0.195, dur: 0.56, wave: 'sine' }    // C6
+                ];
+
+                notes.forEach(n => {
+                    const startIdx = Math.floor(n.start * SAMPLE_RATE);
+                    const endIdx = Math.min(totalSamples, Math.floor((n.start + n.dur) * SAMPLE_RATE));
+                    let phase = 0;
+                    for (let i = startIdx; i < endIdx; i++) {
+                        const t = (i - startIdx) / SAMPLE_RATE;
+                        const env = Math.min(1, t / 0.015) * Math.exp(-3.8 * (t / n.dur));
+                        phase += (2 * Math.PI * n.freq) / SAMPLE_RATE;
+                        const val = n.wave === 'triangle'
+                            ? (2 / Math.PI) * Math.asin(Math.sin(phase))
+                            : Math.sin(phase);
+                        samples[i] += val * env * 0.36;
+                    }
+                });
+                return samples;
+            }
+
+            function buildSadBooSamples() {
+                const totalSamples = Math.floor(SAMPLE_RATE * 1.48);
+                const samples = new Float32Array(totalSamples);
+                const notes = [
+                    { start: 0.00, dur: 0.23, startFreq: 261.63, endFreq: 246.94 }, // C4 -> B3
+                    { start: 0.26, dur: 0.23, startFreq: 246.94, endFreq: 233.08 }, // B3 -> Bb3
+                    { start: 0.52, dur: 0.23, startFreq: 233.08, endFreq: 220.00 }, // Bb3 -> A3
+                    { start: 0.78, dur: 0.65, startFreq: 220.00, endFreq: 174.61 }  // A3 -> F3 slide
+                ];
+
+                notes.forEach((n, idx) => {
+                    const startIdx = Math.floor(n.start * SAMPLE_RATE);
+                    const endIdx = Math.min(totalSamples, Math.floor((n.start + n.dur) * SAMPLE_RATE));
+                    let phase1 = 0;
+                    let phase2 = 0;
+                    let prevFiltered = 0;
+                    const isLast = idx === notes.length - 1;
+
+                    for (let i = startIdx; i < endIdx; i++) {
+                        const t = (i - startIdx) / SAMPLE_RATE;
+                        const progress = t / n.dur;
+                        const baseFreq = n.startFreq * Math.pow(n.endFreq / n.startFreq, progress);
+                        const vibrato = isLast ? Math.sin(2 * Math.PI * 5.5 * t) * 4.0 : 0;
+                        const freq = baseFreq + vibrato;
+
+                        phase1 += (2 * Math.PI * freq) / SAMPLE_RATE;
+                        phase2 += (2 * Math.PI * freq * 0.994) / SAMPLE_RATE;
+
+                        const saw = 2 * ((phase1 / (2 * Math.PI)) % 1) - 1;
+                        const tri = (2 / Math.PI) * Math.asin(Math.sin(phase2));
+                        const raw = saw * 0.45 + tri * 0.55;
+
+                        const alpha = isLast ? 0.14 : 0.20;
+                        prevFiltered = prevFiltered + alpha * (raw - prevFiltered);
+
+                        const attack = Math.min(1, t / 0.03);
+                        const decay = Math.exp(-1.8 * progress);
+                        samples[i] += prevFiltered * attack * decay * 0.52;
+                    }
+                });
+                return samples;
+            }
+
+            function buildRedeemSamples() {
+                const totalSamples = Math.floor(SAMPLE_RATE * 0.52);
+                const samples = new Float32Array(totalSamples);
+                const notes = [
+                    { freq: 587.33, start: 0.00, dur: 0.14 },  // D5
+                    { freq: 739.99, start: 0.07, dur: 0.14 },  // F#5
+                    { freq: 880.00, start: 0.14, dur: 0.16 },  // A5
+                    { freq: 1174.66, start: 0.21, dur: 0.30 }  // D6
+                ];
+
+                notes.forEach(n => {
+                    const startIdx = Math.floor(n.start * SAMPLE_RATE);
+                    const endIdx = Math.min(totalSamples, Math.floor((n.start + n.dur) * SAMPLE_RATE));
+                    let phase = 0;
+                    for (let i = startIdx; i < endIdx; i++) {
+                        const t = (i - startIdx) / SAMPLE_RATE;
+                        const env = Math.min(1, t / 0.01) * Math.exp(-4.0 * (t / n.dur));
+                        phase += (2 * Math.PI * n.freq) / SAMPLE_RATE;
+                        const tri = (2 / Math.PI) * Math.asin(Math.sin(phase));
+                        samples[i] += tri * env * 0.38;
+                    }
+                });
+                return samples;
+            }
+
+            function initAudioPlayers() {
+                try {
+                    if (navigator.audioSession) {
+                        navigator.audioSession.type = 'playback';
+                    }
+                } catch (e) { /* Ignore if unsupported */ }
+
+                try {
+                    soundDataUris.positive = createWavDataUri(buildFanfareSamples(), SAMPLE_RATE);
+                    soundDataUris.negative = createWavDataUri(buildSadBooSamples(), SAMPLE_RATE);
+                    soundDataUris.redeem = createWavDataUri(buildRedeemSamples(), SAMPLE_RATE);
+
+                    ['positive', 'negative', 'redeem'].forEach(key => {
+                        try {
+                            const audio = new Audio(soundDataUris[key]);
+                            audio.preload = 'auto';
+                            audio.setAttribute('playsinline', '');
+                            soundPlayers[key] = audio;
+                        } catch (e) {
+                            soundPlayers[key] = null;
+                        }
+                    });
+                } catch (e) {
+                    // Fail silently; Web Audio fallback will be used on tap
+                }
+            }
+
+            function playWebAudioFallback(type) {
+                try {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioContextClass) return;
+                    if (!webAudioCtx) webAudioCtx = new AudioContextClass();
+                    if (webAudioCtx.state === 'suspended') webAudioCtx.resume();
+
+                    const now = webAudioCtx.currentTime;
+                    if (type === 'positive') {
+                        const notes = [523.25, 659.25, 783.99, 1046.50];
+                        notes.forEach((freq, idx) => {
+                            const osc = webAudioCtx.createOscillator();
+                            const gain = webAudioCtx.createGain();
+                            osc.type = idx === notes.length - 1 ? 'sine' : 'triangle';
+                            const start = now + idx * 0.065;
+                            osc.frequency.setValueAtTime(freq, start);
+                            gain.gain.setValueAtTime(0.001, start);
+                            gain.gain.linearRampToValueAtTime(0.18, start + 0.015);
+                            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
+                            osc.connect(gain);
+                            gain.connect(webAudioCtx.destination);
+                            osc.start(start);
+                            osc.stop(start + 0.38);
+                        });
+                    } else if (type === 'negative') {
+                        const notes = [
+                            { start: 0.00, dur: 0.23, f1: 261.63, f2: 246.94 },
+                            { start: 0.26, dur: 0.23, f1: 246.94, f2: 233.08 },
+                            { start: 0.52, dur: 0.23, f1: 233.08, f2: 220.00 },
+                            { start: 0.78, dur: 0.62, f1: 220.00, f2: 174.61 }
+                        ];
+                        notes.forEach(n => {
+                            const start = now + n.start;
+                            const osc = webAudioCtx.createOscillator();
+                            const gain = webAudioCtx.createGain();
+                            osc.type = 'triangle';
+                            osc.frequency.setValueAtTime(n.f1, start);
+                            osc.frequency.exponentialRampToValueAtTime(n.f2, start + n.dur);
+                            gain.gain.setValueAtTime(0.001, start);
+                            gain.gain.linearRampToValueAtTime(0.16, start + 0.02);
+                            gain.gain.exponentialRampToValueAtTime(0.001, start + n.dur);
+                            osc.connect(gain);
+                            gain.connect(webAudioCtx.destination);
+                            osc.start(start);
+                            osc.stop(start + n.dur + 0.03);
+                        });
+                    } else if (type === 'redeem') {
+                        const osc = webAudioCtx.createOscillator();
+                        const gain = webAudioCtx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(587.33, now);
+                        osc.frequency.setValueAtTime(739.99, now + 0.07);
+                        osc.frequency.setValueAtTime(880.00, now + 0.14);
+                        osc.frequency.setValueAtTime(1174.66, now + 0.21);
+                        gain.gain.setValueAtTime(0.18, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+                        osc.connect(gain);
+                        gain.connect(webAudioCtx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.5);
+                    }
+                } catch (e) {
+                    // Fail silently
+                }
+            }
+
+            function playSoundEffect(type) {
+                if (!appState.settings.soundEnabled) return;
+                try {
+                    const player = soundPlayers[type];
+                    if (player) {
+                        player.currentTime = 0;
+                        const promise = player.play();
+                        if (promise && typeof promise.catch === 'function') {
+                            promise.catch(() => playWebAudioFallback(type));
+                        }
+                        return;
+                    }
+                } catch (e) {
+                    // Fallback below
+                }
+                playWebAudioFallback(type);
+            }
+
+            function testSoundEffect(type) {
+                if (!appState.settings.soundEnabled) {
+                    showToast('Turn on Sound Effects first!', 'red');
+                    return;
+                }
+                playSoundEffect(type);
+                showToast(
+                    type === 'positive' ? 'Playing celebratory fanfare!' : 'Playing sad boo!',
+                    type === 'positive' ? 'green' : 'red'
+                );
+            }
+
+            // =================================================================
+            // CUSTOM HTML CONFIRMATION MODAL (#confirmModal) & TOASTS
+            // =================================================================
+            function openConfirmModal({ title, message, confirmLabel = 'Confirm', variant = 'danger', onConfirm }) {
+                document.getElementById('confirmModalTitle').textContent = title;
+                document.getElementById('confirmModalMessage').textContent = message;
+
+                const actionBtn = document.getElementById('confirmModalActionBtn');
+                const iconBox = document.getElementById('confirmModalIcon');
+                actionBtn.textContent = confirmLabel;
+
+                if (variant === 'gold') {
+                    iconBox.className = 'w-12 h-12 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center text-xl mx-auto mb-3';
+                    iconBox.innerHTML = '<i class="fa-solid fa-gift"></i>';
+                    actionBtn.className = 'tap-scale py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-sm';
+                } else {
+                    iconBox.className = 'w-12 h-12 rounded-2xl bg-red-50 text-red-500 flex items-center justify-center text-xl mx-auto mb-3';
+                    iconBox.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+                    actionBtn.className = 'tap-scale py-3 rounded-2xl bg-red-500 hover:bg-red-600 text-white font-bold text-xs shadow-sm';
+                }
+
+                pendingConfirmCallback = onConfirm;
+                actionBtn.onclick = () => {
+                    const cb = pendingConfirmCallback;
+                    closeConfirmModal();
+                    if (typeof cb === 'function') cb();
+                };
+
+                document.getElementById('confirmModal').classList.remove('modal-hidden');
+            }
+
+            function closeConfirmModal() {
+                pendingConfirmCallback = null;
+                document.getElementById('confirmModal').classList.add('modal-hidden');
+            }
+
+            function showToast(text, variant = 'dark') {
+                const container = document.getElementById('toast-container');
+                if (!container) return;
+                const el = document.createElement('div');
+                const styles = {
+                    dark: 'bg-gray-900/95 text-white',
+                    green: 'bg-green-600/95 text-white',
+                    red: 'bg-red-600/95 text-white',
+                    gold: 'bg-amber-500/95 text-white'
+                };
+                el.className = `${styles[variant] || styles.dark} backdrop-blur-md px-4 py-2.5 rounded-full text-xs font-bold shadow-lg transition-all duration-300 opacity-0 -translate-y-2`;
+                el.textContent = text;
+                container.appendChild(el);
+
+                requestAnimationFrame(() => {
+                    el.classList.remove('opacity-0', '-translate-y-2');
+                });
+
+                setTimeout(() => {
+                    el.classList.add('opacity-0', '-translate-y-2');
+                    setTimeout(() => {
+                        if (el.parentNode) el.parentNode.removeChild(el);
+                    }, 300);
+                }, 2500);
+            }
+
+            function openModal(id) {
+                const el = document.getElementById(id);
+                if (el) el.classList.remove('modal-hidden');
+            }
+
+            function closeModal(id) {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('modal-hidden');
+            }
+
+            // =================================================================
+            // POINTS & COIN CONVERSION HELPERS
+            // =================================================================
+            function getCoinStats(points) {
+                const rate = Math.max(1, parseInt(appState.settings.exchangeRate, 10) || 10);
+                const coins = Math.floor(points / rate);
+                const remainder = points >= 0 ? (points % rate) : 0;
+                const progressPct = points >= 0 ? Math.min(100, Math.round((remainder / rate) * 100)) : 0;
+                const needed = points >= 0 ? (rate - remainder) : (rate + Math.abs(points));
+                return { coins, remainder, progressPct, needed, rate };
+            }
+
+            function getCurrencySingular() {
+                const name = (appState.settings.currencyName || 'Thumb Bucks').trim();
+                return name.endsWith('s') ? name.slice(0, -1) : name;
+            }
+
+            // =================================================================
+            // TAB NAVIGATION & FULL RENDER
+            // =================================================================
+            function switchTab(tab, filterChildId = null) {
+                if (tab === 'history' && filterChildId !== null) {
+                    historyFilterChildId = filterChildId;
+                }
+                ['kids', 'rewards', 'history', 'settings'].forEach(name => {
+                    const sec = document.getElementById(`tab-${name}`);
+                    if (sec) sec.classList.toggle('hidden', name !== tab);
+                    const btn = document.getElementById(`nav-${name}`);
+                    if (btn) {
+                        if (name === tab) {
+                            btn.classList.remove('text-gray-400');
+                            btn.classList.add('text-blue-500');
+                        } else {
+                            btn.classList.add('text-gray-400');
+                            btn.classList.remove('text-blue-500');
+                        }
+                    }
+                });
+                renderAll();
+            }
+
+            function renderAll() {
+                const currency = appState.settings.currencyName || 'Thumb Bucks';
+                const singular = getCurrencySingular();
+                const rate = Math.max(1, parseInt(appState.settings.exchangeRate, 10) || 10);
+
+                document.getElementById('header-app-title').textContent = currency;
+                document.getElementById('header-rate-pill').textContent = `${rate} pt${rate > 1 ? 's' : ''} = 1 ${singular}`;
+                document.getElementById('store-currency-badge').textContent = currency;
+
+                document.querySelectorAll('.currency-singular').forEach(el => { el.textContent = singular; });
+                document.querySelectorAll('.currency-plural').forEach(el => { el.textContent = currency; });
+
+                renderKidsDashboard();
+                renderRewardsStore();
+                renderHistoryTab();
+                renderSettingsTab();
+            }
+
+            // =================================================================
+            // RENDER KIDS DASHBOARD
+            // =================================================================
+            function renderKidsDashboard() {
+                const container = document.getElementById('kids-list');
+                const currency = appState.settings.currencyName || 'Thumb Bucks';
+
+                if (appState.children.length === 0) {
+                    container.innerHTML = `
+                        <div class="bg-white rounded-3xl p-8 text-center shadow-sm border border-gray-100">
+                            <div class="text-4xl mb-3">👨‍👩‍👧‍👦</div>
+                            <h3 class="text-base font-extrabold text-gray-900 mb-1">No Children Added Yet</h3>
+                            <p class="text-xs text-gray-500 mb-4">Add your children in Settings to start tracking points and rewards.</p>
+                            <button type="button" onclick="openAddChildModal()" class="tap-scale bg-blue-500 text-white text-xs font-bold px-4 py-2.5 rounded-full">
+                                + Add First Child
+                            </button>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = appState.children.map(child => {
+                    const { coins, remainder, progressPct, needed, rate } = getCoinStats(child.points);
+                    const isNegative = child.points < 0;
+
+                    return `
+                    <div id="kid-card-${child.id}" class="bg-white rounded-3xl p-4 shadow-sm border border-gray-100 transition-all">
+                        <div class="flex items-center justify-between mb-3.5">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-12 h-12 rounded-2xl bg-blue-50/80 flex items-center justify-center text-2xl shadow-sm">
+                                    ${renderAvatar(child.avatar)}
+                                </div>
+                                <div>
+                                    <h2 class="text-lg font-extrabold text-gray-900 leading-tight">${escapeHTML(child.name)}</h2>
+                                    <button type="button" onclick="switchTab('history', '${child.id}')" class="text-xs font-semibold text-blue-500 hover:text-blue-600 flex items-center space-x-1 mt-0.5 active:opacity-60">
+                                        <i class="fa-solid fa-clock-rotate-left text-[10px]"></i>
+                                        <span>${child.points} pts • History (${(child.history || []).length})</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="bg-gradient-to-br from-amber-50 to-yellow-50 border border-amber-200/80 rounded-2xl px-3.5 py-2 text-right">
+                                <div class="flex items-center justify-end space-x-1">
+                                    <span class="text-2xl font-black text-amber-500 leading-none">${Math.max(0, coins)}</span>
+                                    <span class="text-base leading-none">🪙</span>
+                                </div>
+                                <span class="text-[10px] font-bold uppercase tracking-wide text-amber-800/75 block mt-0.5">${escapeHTML(currency)}</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-gray-50 rounded-2xl p-3 mb-3.5 border border-gray-100">
+                            <div class="flex items-center justify-between text-xs mb-1.5">
+                                <span class="font-bold ${isNegative ? 'text-red-500' : 'text-gray-700'}">
+                                    ${isNegative ? `${child.points} pts (in deficit)` : `${remainder} / ${rate} pts toward next coin`}
+                                </span>
+                                <span class="text-[11px] font-semibold text-gray-400">
+                                    ${isNegative ? `${needed} pts to reach 1 coin` : `${needed} more to go`}
+                                </span>
+                            </div>
+                            <div class="w-full h-2.5 bg-gray-200/80 rounded-full overflow-hidden">
+                                <div class="h-full rounded-full transition-all duration-300 ${isNegative ? 'bg-red-400 w-0' : 'bg-gradient-to-r from-amber-400 to-yellow-500'}" style="width: ${progressPct}%"></div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <button type="button" onclick="openActionModal('${child.id}', 'negative')" class="tap-scale bg-red-50 hover:bg-red-100 border border-red-200/70 text-red-600 font-extrabold py-3 px-4 rounded-2xl flex items-center justify-center space-x-2 transition">
+                                <i class="fa-solid fa-thumbs-down text-base"></i>
+                                <span class="text-sm">Thumbs Down</span>
+                            </button>
+                            <button type="button" onclick="openActionModal('${child.id}', 'positive')" class="tap-scale bg-green-500 hover:bg-green-600 text-white font-extrabold py-3 px-4 rounded-2xl flex items-center justify-center space-x-2 shadow-sm transition">
+                                <i class="fa-solid fa-thumbs-up text-base"></i>
+                                <span class="text-sm">Thumbs Up</span>
+                            </button>
+                        </div>
+                    </div>
+                    `;
+                }).join('');
+            }
+
+            // =================================================================
+            // THUMBS UP / THUMBS DOWN BOTTOM SHEET
+            // =================================================================
+            function openActionModal(childId, mode) {
+                const child = appState.children.find(c => c.id === childId);
+                if (!child) return;
+
+                activeActionChildId = childId;
+                activeActionMode = mode;
+
+                const isPositive = mode === 'positive';
+                document.getElementById('action-child-avatar').innerHTML = renderAvatar(child.avatar);
+                document.getElementById('action-child-subtitle').textContent = `For ${child.name} • Total: ${child.points} pts`;
+
+                const titleEl = document.getElementById('action-modal-title');
+                titleEl.textContent = isPositive ? 'Thumbs Up! (+)' : 'Thumbs Down (-)';
+                titleEl.className = `text-lg font-extrabold ${isPositive ? 'text-green-600' : 'text-red-600'}`;
+
+                const submitBtn = document.getElementById('custom-action-submit');
+                submitBtn.textContent = isPositive ? 'Add Custom Points' : 'Deduct Custom Points';
+                submitBtn.className = `tap-scale w-full mt-3 py-3.5 rounded-2xl font-bold text-white text-sm shadow-sm ${isPositive ? 'bg-green-500' : 'bg-red-500'}`;
+
+                document.getElementById('custom-action-note').value = '';
+                document.getElementById('custom-action-points').value = '1';
+
+                const presets = appState.presets.filter(p => p.type === mode);
+                const grid = document.getElementById('action-presets-grid');
+
+                if (presets.length === 0) {
+                    grid.innerHTML = `<p class="text-xs text-gray-400 text-center py-3">No presets yet. Enter custom points below or add presets in Settings.</p>`;
+                } else {
+                    grid.innerHTML = presets.map(preset => {
+                        const signPts = preset.points > 0 ? `+${preset.points}` : `${preset.points}`;
+                        const cardClass = isPositive
+                            ? 'bg-green-50/90 hover:bg-green-100 border-green-200/80 text-green-950'
+                            : 'bg-red-50/90 hover:bg-red-100 border-red-200/80 text-red-950';
+                        const badgeClass = isPositive ? 'bg-green-500 text-white' : 'bg-red-500 text-white';
+
+                        return `
+                        <button type="button" onclick="recordPointChange(${preset.points}, '${escapeAttr(preset.label)}')" class="tap-scale w-full ${cardClass} border rounded-2xl px-4 py-3 flex items-center justify-between transition">
+                            <span class="font-bold text-sm text-left">${escapeHTML(preset.label)}</span>
+                            <span class="${badgeClass} text-xs font-extrabold px-2.5 py-1 rounded-full">${signPts} pts</span>
+                        </button>
+                        `;
+                    }).join('');
+                }
+
+                openModal('actionModal');
+            }
+
+            function submitCustomAction() {
+                const rawVal = parseInt(document.getElementById('custom-action-points').value, 10);
+                if (isNaN(rawVal) || rawVal <= 0) {
+                    showToast('Enter a point value of 1 or more', 'red');
+                    return;
+                }
+                const note = document.getElementById('custom-action-note').value.trim();
+                const fallbackLabel = activeActionMode === 'positive' ? 'Good behavior' : 'Behavior deduction';
+                const delta = activeActionMode === 'positive' ? rawVal : -rawVal;
+
+                recordPointChange(delta, note || fallbackLabel);
+            }
+
+            function recordPointChange(delta, label) {
+                const child = appState.children.find(c => c.id === activeActionChildId);
+                if (!child) return;
+
+                const oldCoins = getCoinStats(child.points).coins;
+                child.points += delta;
+                const newCoins = getCoinStats(child.points).coins;
+
+                if (!Array.isArray(child.history)) child.history = [];
+                child.history.unshift({
+                    id: 'hist_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    type: delta >= 0 ? 'earn' : 'deduct',
+                    label,
+                    points: delta,
+                    timestamp: Date.now()
+                });
+
+                if (child.history.length > 200) child.history.pop();
+
+                saveAppState();
+                closeModal('actionModal');
+                renderAll();
+
+                playSoundEffect(delta >= 0 ? 'positive' : 'negative');
+                const cardEl = document.getElementById(`kid-card-${child.id}`);
+                if (cardEl) {
+                    cardEl.classList.remove('animate-pop');
+                    void cardEl.offsetWidth;
+                    cardEl.classList.add('animate-pop');
+                }
+
+                const sign = delta >= 0 ? '+' : '';
+                if (newCoins > oldCoins && oldCoins >= 0) {
+                    showToast(`🪙 ${child.name} earned a new ${getCurrencySingular()}! (${sign}${delta} pts)`, 'gold');
+                } else {
+                    showToast(`${child.name}: ${sign}${delta} pts (${label})`, delta >= 0 ? 'green' : 'red');
+                }
+            }
+
+            // =================================================================
+            // REWARDS STORE & REDEMPTION FLOW
+            // =================================================================
+            function renderRewardsStore() {
+                const strip = document.getElementById('store-balances-strip');
+                const currency = appState.settings.currencyName || 'Thumb Bucks';
+
+                strip.innerHTML = appState.children.map(child => {
+                    const { coins } = getCoinStats(child.points);
+                    return `
+                    <div class="shrink-0 bg-gray-50 border border-gray-200/70 rounded-xl px-3 py-2 flex items-center space-x-2">
+                        <span class="text-lg flex items-center">${renderAvatar(child.avatar)}</span>
+                        <div>
+                            <span class="text-xs font-bold text-gray-800 block leading-none">${escapeHTML(child.name)}</span>
+                            <span class="text-[11px] font-extrabold text-amber-600">${Math.max(0, coins)} 🪙</span>
+                        </div>
+                    </div>
+                    `;
+                }).join('');
+
+                const list = document.getElementById('rewards-list');
+                if (appState.rewards.length === 0) {
+                    list.innerHTML = `
+                        <div class="bg-white rounded-3xl p-8 text-center shadow-sm border border-gray-100">
+                            <div class="text-3xl mb-2">🎁</div>
+                            <p class="text-xs text-gray-500">No rewards in the store yet. Tap "Add Reward" to create prizes!</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                list.innerHTML = appState.rewards.map(reward => {
+                    return `
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex items-center justify-between">
+                        <div class="flex items-center space-x-3 pr-2">
+                            <div class="w-12 h-12 rounded-2xl bg-amber-50 flex items-center justify-center text-2xl shrink-0">
+                                ${reward.icon || '🎁'}
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-extrabold text-gray-900 leading-snug">${escapeHTML(reward.title)}</h3>
+                                <span class="text-xs font-extrabold text-amber-500">${reward.cost} ${escapeHTML(currency)}</span>
+                            </div>
+                        </div>
+                        <button type="button" onclick="openRedeemModal('${reward.id}')" class="tap-scale shrink-0 bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-sm transition">
+                            Redeem
+                        </button>
+                    </div>
+                    `;
+                }).join('');
+            }
+
+            function openRedeemModal(rewardId) {
+                const reward = appState.rewards.find(r => r.id === rewardId);
+                if (!reward) return;
+
+                activeRedeemRewardId = rewardId;
+                const currency = appState.settings.currencyName || 'Thumb Bucks';
+
+                document.getElementById('redeem-reward-icon').textContent = reward.icon || '🎁';
+                document.getElementById('redeem-reward-title').textContent = reward.title;
+                document.getElementById('redeem-reward-cost').textContent = `Costs ${reward.cost} ${currency}`;
+
+                const list = document.getElementById('redeem-children-list');
+                list.innerHTML = appState.children.map(child => {
+                    const { coins } = getCoinStats(child.points);
+                    const canAfford = coins >= reward.cost;
+
+                    return `
+                    <button type="button" ${canAfford ? `onclick="confirmRedeemForChild('${child.id}')"` : 'disabled'} class="w-full p-3.5 rounded-2xl border flex items-center justify-between transition ${canAfford ? 'tap-scale bg-white hover:bg-amber-50/50 border-gray-200 cursor-pointer' : 'bg-gray-50 border-gray-100 opacity-55 cursor-not-allowed'}">
+                        <div class="flex items-center space-x-3">
+                            <span class="text-2xl flex items-center">${renderAvatar(child.avatar)}</span>
+                            <div class="text-left">
+                                <span class="text-sm font-extrabold text-gray-900 block">${escapeHTML(child.name)}</span>
+                                <span class="text-xs font-semibold ${canAfford ? 'text-amber-600' : 'text-gray-400'}">Has ${Math.max(0, coins)} ${escapeHTML(currency)}</span>
+                            </div>
+                        </div>
+                        <span class="text-xs font-extrabold px-3 py-1.5 rounded-xl ${canAfford ? 'bg-amber-500 text-white' : 'bg-gray-200 text-gray-500'}">
+                            ${canAfford ? 'Select' : `Need ${reward.cost - Math.max(0, coins)} more`}
+                        </span>
+                    </button>
+                    `;
+                }).join('');
+
+                openModal('redeemModal');
+            }
+
+            function confirmRedeemForChild(childId) {
+                const child = appState.children.find(c => c.id === childId);
+                const reward = appState.rewards.find(r => r.id === activeRedeemRewardId);
+                if (!child || !reward) return;
+
+                const rate = Math.max(1, parseInt(appState.settings.exchangeRate, 10) || 10);
+                const pointsCost = reward.cost * rate;
+                const currency = appState.settings.currencyName || 'Thumb Bucks';
+
+                closeModal('redeemModal');
+
+                openConfirmModal({
+                    title: `Redeem for ${child.name}?`,
+                    message: `Spend ${reward.cost} ${currency} (${pointsCost} pts) on "${reward.title}"?`,
+                    confirmLabel: 'Redeem Reward',
+                    variant: 'gold',
+                    onConfirm: () => {
+                        child.points -= pointsCost;
+                        if (!Array.isArray(child.history)) child.history = [];
+                        child.history.unshift({
+                            id: 'hist_' + Date.now(),
+                            type: 'redeem',
+                            label: `Redeemed: ${reward.title}`,
+                            points: -pointsCost,
+                            timestamp: Date.now()
+                        });
+                        saveAppState();
+                        renderAll();
+                        playSoundEffect('redeem');
+                        showToast(`🎉 ${child.name} redeemed "${reward.title}"!`, 'gold');
+                    }
+                });
+            }
+
+            // =================================================================
+            // HISTORY TAB (CHRONOLOGICAL LOG WITH FILTER & PER-ENTRY UNDO)
+            // =================================================================
+            function setHistoryFilter(childId) {
+                historyFilterChildId = childId;
+                renderHistoryTab();
+            }
+
+            function renderHistoryTab() {
+                const filterStrip = document.getElementById('history-filter-strip');
+                const list = document.getElementById('global-history-list');
+
+                if (historyFilterChildId !== 'all' && !appState.children.some(c => c.id === historyFilterChildId)) {
+                    historyFilterChildId = 'all';
+                }
+
+                const chips = [
+                    `<button type="button" onclick="setHistoryFilter('all')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition ${historyFilterChildId === 'all' ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 border border-gray-200'}">All Kids</button>`,
+                    ...appState.children.map(c =>
+                        `<button type="button" onclick="setHistoryFilter('${c.id}')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition flex items-center space-x-1 ${historyFilterChildId === c.id ? 'bg-blue-500 text-white' : 'bg-white text-gray-600 border border-gray-200'}"><span class="flex items-center">${renderAvatar(c.avatar)}</span><span>${escapeHTML(c.name)}</span></button>`
+                    )
+                ];
+                filterStrip.innerHTML = chips.join('');
+
+                let entries = [];
+                appState.children.forEach(child => {
+                    if (historyFilterChildId !== 'all' && child.id !== historyFilterChildId) return;
+                    (child.history || []).forEach(h => {
+                        entries.push({ ...h, childId: child.id, childName: child.name, childAvatar: child.avatar });
+                    });
+                });
+
+                entries.sort((a, b) => b.timestamp - a.timestamp);
+
+                if (entries.length === 0) {
+                    list.innerHTML = `<div class="py-12 text-center text-xs text-gray-400">No activity recorded yet.</div>`;
+                    return;
+                }
+
+                list.innerHTML = entries.map(entry => {
+                    const isPos = entry.points > 0;
+                    const isRedeem = entry.type === 'redeem';
+                    const badgeStyle = isRedeem
+                        ? 'bg-amber-100 text-amber-800'
+                        : (isPos ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700');
+                    const ptsLabel = isPos ? `+${entry.points}` : `${entry.points}`;
+
+                    return `
+                    <div class="py-3 flex items-center justify-between first:pt-0 last:pb-0">
+                        <div class="flex items-center space-x-3 pr-2 min-w-0">
+                            <span class="w-9 h-9 rounded-xl bg-gray-50 flex items-center justify-center text-lg shrink-0">${renderAvatar(entry.childAvatar)}</span>
+                            <div class="min-w-0">
+                                <p class="text-sm font-bold text-gray-900 truncate">${escapeHTML(entry.label)}</p>
+                                <span class="text-[11px] font-medium text-gray-400 block">${escapeHTML(entry.childName)} • ${formatTimestamp(entry.timestamp)}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-2 shrink-0">
+                            <span class="${badgeStyle} text-xs font-extrabold px-2.5 py-1 rounded-lg">${ptsLabel} pts</span>
+                            <button type="button" onclick="requestUndoHistoryEntry('${entry.childId}', '${entry.id}')" title="Undo entry" class="tap-scale w-8 h-8 rounded-xl bg-gray-100 hover:bg-red-50 text-gray-500 hover:text-red-500 flex items-center justify-center transition">
+                                <i class="fa-solid fa-rotate-left text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                    `;
+                }).join('');
+            }
+
+            function requestUndoHistoryEntry(childId, entryId) {
+                const child = appState.children.find(c => c.id === childId);
+                if (!child) return;
+                const entry = (child.history || []).find(h => h.id === entryId);
+                if (!entry) return;
+
+                openConfirmModal({
+                    title: 'Undo this entry?',
+                    message: `Remove "${entry.label}" (${entry.points > 0 ? '+' : ''}${entry.points} pts) and reverse it from ${child.name}'s balance?`,
+                    confirmLabel: 'Undo Entry',
+                    variant: 'danger',
+                    onConfirm: () => {
+                        child.points -= entry.points;
+                        child.history = child.history.filter(h => h.id !== entryId);
+                        saveAppState();
+                        renderAll();
+                        showToast(`Undid entry for ${child.name}`);
+                    }
+                });
+            }
+
+            function requestClearAllHistory() {
+                openConfirmModal({
+                    title: 'Clear History Log?',
+                    message: 'This clears the activity log entries without changing anyone\'s current point balance.',
+                    confirmLabel: 'Clear Log',
+                    variant: 'danger',
+                    onConfirm: () => {
+                        appState.children.forEach(c => { c.history = []; });
+                        saveAppState();
+                        renderAll();
+                        showToast('Activity log cleared');
+                    }
+                });
+            }
+
+            // =================================================================
+            // SETTINGS TAB & CRUD OPERATIONS
+            // =================================================================
+            function renderSettingsTab() {
+                document.getElementById('setting-currency-name').value = appState.settings.currencyName;
+                document.getElementById('setting-exchange-rate').value = appState.settings.exchangeRate;
+                document.getElementById('rate-helper-num').textContent = appState.settings.exchangeRate;
+                document.getElementById('setting-sound-toggle').checked = appState.settings.soundEnabled;
+
+                const kidsContainer = document.getElementById('settings-children-list');
+                kidsContainer.innerHTML = appState.children.map(child => `
+                    <div class="py-2.5 flex items-center justify-between">
+                        <div class="flex items-center space-x-2.5">
+                            <span class="text-xl flex items-center">${renderAvatar(child.avatar)}</span>
+                            <div>
+                                <span class="text-sm font-bold text-gray-900 block leading-none">${escapeHTML(child.name)}</span>
+                                <span class="text-[11px] text-gray-400">${child.points} pts (${Math.max(0, getCoinStats(child.points).coins)} coins)</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-1.5">
+                            <button type="button" onclick="openEditChildModal('${child.id}')" class="w-8 h-8 rounded-lg bg-gray-100 text-gray-600 hover:bg-blue-50 hover:text-blue-600 flex items-center justify-center">
+                                <i class="fa-solid fa-pen text-xs"></i>
+                            </button>
+                            <button type="button" onclick="requestDeleteChild('${child.id}')" class="w-8 h-8 rounded-lg bg-gray-100 text-gray-600 hover:bg-red-50 hover:text-red-600 flex items-center justify-center">
+                                <i class="fa-solid fa-trash text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                `).join('') || `<p class="py-3 text-xs text-gray-400">No children configured.</p>`;
+
+                const presetsContainer = document.getElementById('settings-presets-list');
+                presetsContainer.innerHTML = appState.presets.map(preset => {
+                    const isPos = preset.points > 0;
+                    return `
+                    <div class="py-2.5 flex items-center justify-between">
+                        <div class="flex items-center space-x-2.5">
+                            <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs ${isPos ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600'}">
+                                <i class="fa-solid ${isPos ? 'fa-thumbs-up' : 'fa-thumbs-down'}"></i>
+                            </span>
+                            <span class="text-sm font-semibold text-gray-800">${escapeHTML(preset.label)}</span>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="text-xs font-extrabold ${isPos ? 'text-green-600' : 'text-red-600'}">${isPos ? '+' : ''}${preset.points}</span>
+                            <button type="button" onclick="requestDeletePreset('${preset.id}')" class="w-7 h-7 rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-500 flex items-center justify-center">
+                                <i class="fa-solid fa-trash text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                    `;
+                }).join('') || `<p class="py-3 text-xs text-gray-400">No behavior presets.</p>`;
+
+                const rewardsContainer = document.getElementById('settings-rewards-list');
+                rewardsContainer.innerHTML = appState.rewards.map(reward => `
+                    <div class="py-2.5 flex items-center justify-between">
+                        <div class="flex items-center space-x-2.5">
+                            <span class="text-lg">${reward.icon || '🎁'}</span>
+                            <div>
+                                <span class="text-sm font-semibold text-gray-800 block leading-none">${escapeHTML(reward.title)}</span>
+                                <span class="text-[11px] font-bold text-amber-600">${reward.cost} ${escapeHTML(appState.settings.currencyName)}</span>
+                            </div>
+                        </div>
+                        <button type="button" onclick="requestDeleteReward('${reward.id}')" class="w-7 h-7 rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-500 flex items-center justify-center">
+                            <i class="fa-solid fa-trash text-xs"></i>
+                        </button>
+                    </div>
+                `).join('') || `<p class="py-3 text-xs text-gray-400">No store rewards.</p>`;
+            }
+
+            function updateSettings() {
+                const currencyName = document.getElementById('setting-currency-name').value.trim() || 'Thumb Bucks';
+                const exchangeRate = Math.max(1, parseInt(document.getElementById('setting-exchange-rate').value, 10) || 10);
+                const soundEnabled = document.getElementById('setting-sound-toggle').checked;
+
+                appState.settings.currencyName = currencyName;
+                appState.settings.exchangeRate = exchangeRate;
+                appState.settings.soundEnabled = soundEnabled;
+
+                saveAppState();
+                renderAll();
+                showToast('Settings updated');
+            }
+
+            function renderAvatarPicker() {
+                document.getElementById('avatar-picker-grid').innerHTML = AVATAR_OPTIONS.map(emoji => `
+                    <button type="button" onclick="selectAvatarEmoji('${emoji}')" class="h-11 rounded-xl flex items-center justify-center border transition ${selectedAvatarEmoji === emoji ? 'bg-blue-50 border-blue-500 scale-105' : 'bg-gray-50 border-transparent'}">
+                        ${renderAvatar(emoji)}
+                    </button>
+                `).join('');
+            }
+
+            function selectAvatarEmoji(emoji) {
+                selectedAvatarEmoji = emoji;
+                renderAvatarPicker();
+            }
+
+            function openAddChildModal() {
+                document.getElementById('child-modal-title').textContent = 'Add Child';
+                document.getElementById('edit-child-id').value = '';
+                document.getElementById('child-name-input').value = '';
+                selectedAvatarEmoji = AVATAR_OPTIONS[appState.children.length % AVATAR_OPTIONS.length];
+                renderAvatarPicker();
+                openModal('childModal');
+            }
+
+            function openEditChildModal(childId) {
+                const child = appState.children.find(c => c.id === childId);
+                if (!child) return;
+                document.getElementById('child-modal-title').textContent = 'Edit Child';
+                document.getElementById('edit-child-id').value = child.id;
+                document.getElementById('child-name-input').value = child.name;
+                selectedAvatarEmoji = child.avatar;
+                renderAvatarPicker();
+                openModal('childModal');
+            }
+
+            function saveChild() {
+                const editId = document.getElementById('edit-child-id').value;
+                const name = document.getElementById('child-name-input').value.trim();
+                if (!name) {
+                    showToast('Please enter a child name', 'red');
+                    return;
+                }
+
+                if (editId) {
+                    const child = appState.children.find(c => c.id === editId);
+                    if (child) {
+                        child.name = name;
+                        child.avatar = selectedAvatarEmoji;
+                    }
+                    showToast(`${name} updated`);
+                } else {
+                    appState.children.push({
+                        id: 'child_' + Date.now(),
+                        name,
+                        avatar: selectedAvatarEmoji,
+                        points: 0,
+                        history: []
+                    });
+                    showToast(`${name} added!`);
+                }
+
+                saveAppState();
+                closeModal('childModal');
+                renderAll();
+            }
+
+            function requestDeleteChild(childId) {
+                const child = appState.children.find(c => c.id === childId);
+                if (!child) return;
+
+                openConfirmModal({
+                    title: `Delete ${child.name}?`,
+                    message: `Are you sure you want to remove ${child.name} and all their points and history?`,
+                    confirmLabel: 'Delete Child',
+                    variant: 'danger',
+                    onConfirm: () => {
+                        appState.children = appState.children.filter(c => c.id !== childId);
+                        saveAppState();
+                        renderAll();
+                        showToast(`${child.name} removed`);
+                    }
+                });
+            }
+
+            function openAddPresetModal() {
+                document.getElementById('preset-label-input').value = '';
+                document.getElementById('preset-points-input').value = '2';
+                setPresetModalType('positive');
+                openModal('presetModal');
+            }
+
+            function setPresetModalType(type) {
+                newPresetType = type;
+                const posBtn = document.getElementById('preset-type-pos');
+                const negBtn = document.getElementById('preset-type-neg');
+                if (type === 'positive') {
+                    posBtn.className = 'py-2 rounded-lg text-xs font-bold bg-white text-green-600 shadow-sm';
+                    negBtn.className = 'py-2 rounded-lg text-xs font-bold text-gray-500';
+                } else {
+                    negBtn.className = 'py-2 rounded-lg text-xs font-bold bg-white text-red-600 shadow-sm';
+                    posBtn.className = 'py-2 rounded-lg text-xs font-bold text-gray-500';
+                }
+            }
+
+            function savePreset() {
+                const label = document.getElementById('preset-label-input').value.trim();
+                const pts = parseInt(document.getElementById('preset-points-input').value, 10);
+                if (!label || isNaN(pts) || pts <= 0) {
+                    showToast('Please enter a label and valid point amount', 'red');
+                    return;
+                }
+
+                appState.presets.push({
+                    id: 'pre_' + Date.now(),
+                    type: newPresetType,
+                    label,
+                    points: newPresetType === 'positive' ? pts : -pts
+                });
+
+                saveAppState();
+                closeModal('presetModal');
+                renderAll();
+                showToast('Behavior preset added');
+            }
+
+            function requestDeletePreset(presetId) {
+                const preset = appState.presets.find(p => p.id === presetId);
+                if (!preset) return;
+
+                openConfirmModal({
+                    title: 'Delete Preset?',
+                    message: `Remove "${preset.label}" from quick-tap behaviors?`,
+                    confirmLabel: 'Delete',
+                    variant: 'danger',
+                    onConfirm: () => {
+                        appState.presets = appState.presets.filter(p => p.id !== presetId);
+                        saveAppState();
+                        renderAll();
+                        showToast('Preset deleted');
+                    }
+                });
+            }
+
+            function openAddRewardModal() {
+                document.getElementById('reward-title-input').value = '';
+                document.getElementById('reward-icon-input').value = '🎁';
+                document.getElementById('reward-cost-input').value = '5';
+                openModal('rewardModal');
+            }
+
+            function saveReward() {
+                const title = document.getElementById('reward-title-input').value.trim();
+                const icon = document.getElementById('reward-icon-input').value.trim() || '🎁';
+                const cost = parseInt(document.getElementById('reward-cost-input').value, 10);
+
+                if (!title || isNaN(cost) || cost <= 0) {
+                    showToast('Please enter a valid reward title and coin cost', 'red');
+                    return;
+                }
+
+                appState.rewards.push({
+                    id: 'rew_' + Date.now(),
+                    title,
+                    icon,
+                    cost
+                });
+
+                saveAppState();
+                closeModal('rewardModal');
+                renderAll();
+                showToast('Reward added to store!');
+            }
+
+            function requestDeleteReward(rewardId) {
+                const reward = appState.rewards.find(r => r.id === rewardId);
+                if (!reward) return;
+
+                openConfirmModal({
+                    title: 'Delete Reward?',
+                    message: `Remove "${reward.title}" from the Rewards Store?`,
+                    confirmLabel: 'Delete',
+                    variant: 'danger',
+                    onConfirm: () => {
+                        appState.rewards = appState.rewards.filter(r => r.id !== rewardId);
+                        saveAppState();
+                        renderAll();
+                        showToast('Reward deleted');
+                    }
+                });
+            }
+
+            // Export / Import JSON & Reset Actions
+            function exportBackupJSON() {
+                const box = document.getElementById('backup-json-box');
+                box.value = JSON.stringify(appState);
+                box.select();
+                try {
+                    document.execCommand('copy');
+                    showToast('Backup JSON generated & copied!', 'green');
+                } catch (e) {
+                    showToast('Backup JSON generated in box below');
+                }
+            }
+
+            function importBackupJSON() {
+                const raw = document.getElementById('backup-json-box').value.trim();
+                if (!raw) {
+                    showToast('Paste a backup JSON string first', 'red');
+                    return;
+                }
+                try {
+                    const parsed = JSON.parse(raw);
+                    if (!parsed || !Array.isArray(parsed.children)) {
+                        throw new Error('Invalid structure');
+                    }
+                    openConfirmModal({
+                        title: 'Restore Backup?',
+                        message: 'This will replace your current kids, points, presets, and rewards with the pasted JSON backup.',
+                        confirmLabel: 'Restore Data',
+                        variant: 'gold',
+                        onConfirm: () => {
+                            appState = {
+                                settings: { ...DEFAULT_DATA.settings, ...(parsed.settings || {}) },
+                                children: parsed.children,
+                                presets: Array.isArray(parsed.presets) ? parsed.presets : DEFAULT_DATA.presets,
+                                rewards: Array.isArray(parsed.rewards) ? parsed.rewards : DEFAULT_DATA.rewards
+                            };
+                            saveAppState();
+                            renderAll();
+                            showToast('Backup restored successfully!', 'green');
+                        }
+                    });
+                } catch (e) {
+                    showToast('Invalid JSON format. Please check and try again.', 'red');
+                }
+            }
+
+            function requestResetAllToZero() {
+                openConfirmModal({
+                    title: 'Reset All to 0?',
+                    message: 'This will set every child\'s points and coins to 0. Profiles, behavior presets, and rewards will be kept.',
+                    confirmLabel: 'Reset to 0',
+                    variant: 'danger',
+                    onConfirm: () => {
+                        const ts = Date.now();
+                        appState.children.forEach(child => {
+                            const prevPoints = child.points;
+                            child.points = 0;
+                            if (!Array.isArray(child.history)) child.history = [];
+                            child.history.unshift({
+                                id: 'hist_reset_' + ts + '_' + Math.random().toString(36).slice(2, 6),
+                                type: 'deduct',
+                                label: 'Reset all balances to 0',
+                                points: -prevPoints,
+                                timestamp: ts
+                            });
+                            if (child.history.length > 200) child.history.pop();
+                        });
+                        saveAppState();
+                        renderAll();
+                        showToast('All children\'s balances reset to 0', 'dark');
+                    }
+                });
+            }
+
+            function requestResetAllData() {
+                openConfirmModal({
+                    title: 'Reset All App Data?',
+                    message: 'This will restore Lucy, Iggy, and Frankie along with default behaviors and rewards, erasing all current history.',
+                    confirmLabel: 'Reset Everything',
+                    variant: 'danger',
+                    onConfirm: () => {
+                        appState = cloneDefaultData();
+                        saveAppState();
+                        renderAll();
+                        showToast('All data reset to defaults');
+                    }
+                });
+            }
+
+            // Security & Time Formatting Helpers
+            function escapeHTML(str) {
+                return String(str).replace(/[&<>"']/g, ch => ({
+                    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                })[ch]);
+            }
+
+            function escapeAttr(str) {
+                return String(str).replace(/'/g, "\\'").replace(/"/g, '&quot;');
+            }
+
+            function formatTimestamp(ts) {
+                const diffSec = Math.floor((Date.now() - ts) / 1000);
+                if (diffSec < 60) return 'Just now';
+                const diffMin = Math.floor(diffSec / 60);
+                if (diffMin < 60) return `${diffMin}m ago`;
+                const diffHr = Math.floor(diffMin / 60);
+                if (diffHr < 24) return `${diffHr}h ago`;
+                const diffDay = Math.floor(diffHr / 24);
+                if (diffDay < 7) return `${diffDay}d ago`;
+                return new Date(ts).toLocaleDateString();
+            }
+
+            // Expose handlers cleanly for inline onclick attributes
+            Object.assign(window, {
+                switchTab,
+                openActionModal,
+                submitCustomAction,
+                recordPointChange,
+                openRedeemModal,
+                confirmRedeemForChild,
+                setHistoryFilter,
+                requestUndoHistoryEntry,
+                requestClearAllHistory,
+                updateSettings,
+                selectAvatarEmoji,
+                openAddChildModal,
+                openEditChildModal,
+                saveChild,
+                requestDeleteChild,
+                openAddPresetModal,
+                setPresetModalType,
+                savePreset,
+                requestDeletePreset,
+                openAddRewardModal,
+                saveReward,
+                requestDeleteReward,
+                exportBackupJSON,
+                importBackupJSON,
+                requestResetAllToZero,
+                requestResetAllData,
+                testSoundEffect,
+                closeConfirmModal,
+                closeModal
+            });
+
+            // Boot UI immediately, then initialize audio safely
+            renderAll();
+            setTimeout(() => {
+                try { initAudioPlayers(); } catch (e) { /* Ignore */ }
+            }, 0);
+        })();
+    </script>
+</body>
+</html>
