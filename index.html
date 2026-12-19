@@ -112,6 +112,48 @@
     <!-- Floating Toast Notifications -->
     <div id="toast-container" class="fixed left-4 right-4 z-[70] flex flex-col items-center pointer-events-none space-y-2"></div>
 
+    <!-- ===================================================================== -->
+    <!-- PIN LOCK SCREEN OVERLAY (DEFAULT PIN: 1234)                           -->
+    <!-- ===================================================================== -->
+    <div id="pinLockOverlay" class="fixed inset-0 z-[80] hidden flex-col items-center justify-center bg-[#F2F2F7]/95 backdrop-blur-xl px-6">
+        <div class="w-full max-w-xs flex flex-col items-center text-center">
+            <div class="w-16 h-16 rounded-3xl bg-gradient-to-tr from-amber-500 to-yellow-400 flex items-center justify-center text-white shadow-md mb-4">
+                <i class="fa-solid fa-lock text-2xl"></i>
+            </div>
+            <h2 class="text-xl font-black text-gray-900 tracking-tight">Enter Parent PIN</h2>
+            <p id="pin-error-msg" class="text-xs font-semibold text-gray-500 mt-1 mb-6">Unlock Thumb Bucks to manage points</p>
+
+            <!-- 4 PIN Dots -->
+            <div id="pin-dots" class="flex items-center justify-center space-x-4 mb-8">
+                <span class="pin-dot w-4 h-4 rounded-full border-2 border-gray-300 transition-all"></span>
+                <span class="pin-dot w-4 h-4 rounded-full border-2 border-gray-300 transition-all"></span>
+                <span class="pin-dot w-4 h-4 rounded-full border-2 border-gray-300 transition-all"></span>
+                <span class="pin-dot w-4 h-4 rounded-full border-2 border-gray-300 transition-all"></span>
+            </div>
+
+            <!-- Number Pad -->
+            <div class="grid grid-cols-3 gap-3.5 w-full max-w-[260px] mb-5">
+                <button type="button" onclick="pinPress('1')" class="tap-scale h-16 rounded-full bg-white shadow-sm border border-gray-200/70 text-2xl font-bold text-gray-900">1</button>
+                <button type="button" onclick="pinPress('2')" class="tap-scale h-16 rounded-full bg-white shadow-sm border border-gray-200/70 text-2xl font-bold text-gray-900">2</button>
+                <button type="button" onclick="pinPress('3')" class="tap-scale h-16 rounded-full bg-white shadow-sm border border-gray-200/70 text-2xl font-bold text-gray-900">3</button>
+                <button type="button" onclick="pinPress('4')" class="tap-scale h-16 rounded-full bg-white shadow-sm border border-gray-200/70 text-2xl font-bold text-gray-900">4</button>
+                <button type="button" onclick="pinPress('5')" class="tap-scale h-16 rounded-full bg-white shadow-sm border border-gray-200/70 text-2xl font-bold text-gray-900">5</button>
+                <button type="button" onclick="pinPress('6')" class="tap-scale h-16 rounded-full bg-white shadow-sm border border-gray-200/70 text-2xl font-bold text-gray-900">6</button>
+                <button type="button" onclick="pinPress('7')" class="tap-scale h-16 rounded-full bg-white shadow-sm border border-gray-200/70 text-2xl font-bold text-gray-900">7</button>
+                <button type="button" onclick="pinPress('8')" class="tap-scale h-16 rounded-full bg-white shadow-sm border border-gray-200/70 text-2xl font-bold text-gray-900">8</button>
+                <button type="button" onclick="pinPress('9')" class="tap-scale h-16 rounded-full bg-white shadow-sm border border-gray-200/70 text-2xl font-bold text-gray-900">9</button>
+                <button type="button" onclick="pinClear()" class="tap-scale h-16 rounded-full text-xs font-bold text-gray-500">Clear</button>
+                <button type="button" onclick="pinPress('0')" class="tap-scale h-16 rounded-full bg-white shadow-sm border border-gray-200/70 text-2xl font-bold text-gray-900">0</button>
+                <button type="button" onclick="pinBackspace()" class="tap-scale h-16 rounded-full text-lg text-gray-500"><i class="fa-solid fa-delete-left"></i></button>
+            </div>
+
+            <label class="flex items-center space-x-2 text-xs font-semibold text-gray-600 cursor-pointer">
+                <input type="checkbox" id="pin-remember-device" checked class="w-4 h-4 rounded accent-amber-500">
+                <span>Remember this phone</span>
+            </label>
+        </div>
+    </div>
+
     <!-- Top Header Bar -->
     <header class="sticky top-0 z-30 ios-glass border-b border-gray-200/80 px-4 py-3">
         <div class="max-w-md mx-auto flex items-center justify-between">
@@ -126,10 +168,15 @@
             </div>
 
             <!-- Currency & Exchange Pill -->
-            <button type="button" onclick="switchTab('settings')" class="bg-amber-50 hover:bg-amber-100 active:scale-95 transition border border-amber-200/80 rounded-full px-3 py-1.5 flex items-center space-x-1.5 shadow-sm">
-                <span class="text-sm">🪙</span>
-                <span id="header-rate-pill" class="text-xs font-extrabold text-amber-800">10 pts = 1 Buck</span>
-            </button>
+            <div class="flex items-center space-x-2">
+                <button type="button" onclick="lockAppNow()" title="Lock app" class="tap-scale w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center transition">
+                    <i class="fa-solid fa-lock text-xs"></i>
+                </button>
+                <button type="button" onclick="switchTab('settings')" class="bg-amber-50 hover:bg-amber-100 active:scale-95 transition border border-amber-200/80 rounded-full px-3 py-1.5 flex items-center space-x-1.5 shadow-sm">
+                    <span class="text-sm">🪙</span>
+                    <span id="header-rate-pill" class="text-xs font-extrabold text-amber-800">10 pts = 1 Buck</span>
+                </button>
+            </div>
         </div>
     </header>
 
@@ -326,6 +373,25 @@
                 </div>
 
                 <div class="pt-3 border-t border-gray-100 space-y-2.5">
+                    <div class="bg-gray-50 rounded-2xl p-3.5 space-y-2.5 border border-gray-100">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <span class="text-sm font-bold text-gray-800 block">Parent PIN Lock</span>
+                                <span class="text-[11px] text-gray-400">Default PIN is <strong>1234</strong></span>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="setting-pin-enabled" onchange="updatePinSettings()" class="sr-only peer">
+                                <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                            </label>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <input type="password" inputmode="numeric" maxlength="4" id="setting-pin-code" placeholder="4-digit PIN" class="flex-1 bg-white rounded-xl px-3.5 py-2 text-sm font-extrabold tracking-widest text-gray-900 border border-gray-200 outline-none focus:ring-2 focus:ring-amber-500">
+                            <button type="button" onclick="saveNewPin()" class="tap-scale bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-4 py-2 rounded-xl">
+                                Save PIN
+                            </button>
+                        </div>
+                    </div>
+
                     <button type="button" onclick="requestResetAllToZero()" class="tap-scale w-full py-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200/70 text-amber-700 font-bold text-xs flex items-center justify-center space-x-1.5">
                         <i class="fa-solid fa-0"></i>
                         <span>Reset All to 0</span>
@@ -587,7 +653,9 @@
                 settings: {
                     currencyName: 'Thumb Bucks',
                     exchangeRate: 10,
-                    soundEnabled: true
+                    soundEnabled: true,
+                    pinEnabled: true,
+                    pinCode: '1234'
                 },
                 children: [
                     {
@@ -702,6 +770,118 @@
             let selectedAvatarEmoji = '🦄';
             let newPresetType = 'positive';
             let pendingConfirmCallback = null;
+            let enteredPin = '';
+            const PIN_UNLOCK_KEY = 'thumbBucksPinUnlocked_v1';
+
+            // =================================================================
+            // PIN LOCK LOGIC
+            // =================================================================
+            function isDeviceUnlocked() {
+                if (!appState.settings.pinEnabled) return true;
+                try {
+                    return safeGetItem(PIN_UNLOCK_KEY) === 'true';
+                } catch (e) {
+                    return false;
+                }
+            }
+
+            function showPinLock() {
+                const overlay = document.getElementById('pinLockOverlay');
+                if (!overlay) return;
+                enteredPin = '';
+                updatePinDots();
+                document.getElementById('pin-error-msg').textContent = 'Unlock Thumb Bucks to manage points';
+                document.getElementById('pin-error-msg').className = 'text-xs font-semibold text-gray-500 mt-1 mb-6';
+                overlay.classList.remove('hidden');
+                overlay.classList.add('flex');
+            }
+
+            function hidePinLock() {
+                const overlay = document.getElementById('pinLockOverlay');
+                if (!overlay) return;
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+            }
+
+            function lockAppNow() {
+                if (!appState.settings.pinEnabled) {
+                    showToast('Enable Parent PIN Lock in Settings first');
+                    return;
+                }
+                safeSetItem(PIN_UNLOCK_KEY, 'false');
+                showPinLock();
+            }
+
+            function updatePinDots() {
+                const dots = document.querySelectorAll('#pin-dots .pin-dot');
+                dots.forEach((dot, idx) => {
+                    if (idx < enteredPin.length) {
+                        dot.className = 'pin-dot w-4 h-4 rounded-full border-2 border-amber-500 bg-amber-500 scale-110 transition-all';
+                    } else {
+                        dot.className = 'pin-dot w-4 h-4 rounded-full border-2 border-gray-300 bg-transparent transition-all';
+                    }
+                });
+            }
+
+            function pinPress(digit) {
+                if (enteredPin.length >= 4) return;
+                enteredPin += digit;
+                updatePinDots();
+                if (enteredPin.length === 4) {
+                    const expected = String(appState.settings.pinCode || '1234');
+                    if (enteredPin === expected) {
+                        const remember = document.getElementById('pin-remember-device')?.checked;
+                        if (remember) {
+                            safeSetItem(PIN_UNLOCK_KEY, 'true');
+                        }
+                        setTimeout(() => {
+                            hidePinLock();
+                            enteredPin = '';
+                            updatePinDots();
+                        }, 120);
+                    } else {
+                        const msg = document.getElementById('pin-error-msg');
+                        msg.textContent = 'Incorrect PIN. Please try again.';
+                        msg.className = 'text-xs font-bold text-red-500 mt-1 mb-6';
+                        setTimeout(() => {
+                            enteredPin = '';
+                            updatePinDots();
+                        }, 300);
+                    }
+                }
+            }
+
+            function pinBackspace() {
+                if (enteredPin.length === 0) return;
+                enteredPin = enteredPin.slice(0, -1);
+                updatePinDots();
+            }
+
+            function pinClear() {
+                enteredPin = '';
+                updatePinDots();
+            }
+
+            function updatePinSettings() {
+                const enabled = document.getElementById('setting-pin-enabled').checked;
+                appState.settings.pinEnabled = enabled;
+                saveAppState();
+                showToast(enabled ? 'Parent PIN Lock enabled' : 'Parent PIN Lock disabled');
+            }
+
+            function saveNewPin() {
+                const val = (document.getElementById('setting-pin-code').value || '').trim();
+                if (!/^\d{4}$/.test(val)) {
+                    showToast('Please enter a 4-digit PIN', 'red');
+                    return;
+                }
+                appState.settings.pinCode = val;
+                appState.settings.pinEnabled = true;
+                document.getElementById('setting-pin-enabled').checked = true;
+                document.getElementById('setting-pin-code').value = '';
+                saveAppState();
+                showToast('New 4-digit PIN saved!', 'green');
+            }
 
             // =================================================================
             // AUDIO ENGINE: BASE64 WAV DATA URIs + WEB AUDIO API FALLBACK
@@ -1517,6 +1697,8 @@
                 document.getElementById('setting-exchange-rate').value = appState.settings.exchangeRate;
                 document.getElementById('rate-helper-num').textContent = appState.settings.exchangeRate;
                 document.getElementById('setting-sound-toggle').checked = appState.settings.soundEnabled;
+                const pinToggle = document.getElementById('setting-pin-enabled');
+                if (pinToggle) pinToggle.checked = !!appState.settings.pinEnabled;
 
                 const kidsContainer = document.getElementById('settings-children-list');
                 kidsContainer.innerHTML = appState.children.map(child => `
@@ -1922,11 +2104,20 @@
                 requestResetAllData,
                 testSoundEffect,
                 closeConfirmModal,
-                closeModal
+                closeModal,
+                pinPress,
+                pinBackspace,
+                pinClear,
+                lockAppNow,
+                updatePinSettings,
+                saveNewPin
             });
 
             // Boot UI immediately, then initialize audio safely
             renderAll();
+            if (!isDeviceUnlocked()) {
+                showPinLock();
+            }
             setTimeout(() => {
                 try { initAudioPlayers(); } catch (e) { /* Ignore */ }
             }, 0);
